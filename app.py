@@ -133,6 +133,15 @@ def racha(df):
     return n
 
 
+def conteo_dias(df, hoy):
+    """Días registrados / sin registrar / por vivir dentro del periodo de 382 días."""
+    total = (FIN_2027 - INICIO_CONTEO).days + 1
+    transcurridos = min(max((hoy - INICIO_CONTEO).days + 1, 0), total)
+    fechas = pd.to_datetime(df["fecha"]).dt.date if not df.empty else []
+    registrados = len({f for f in fechas if INICIO_CONTEO <= f <= min(hoy, FIN_2027)})
+    return total, transcurridos, registrados, max(transcurridos - registrados, 0), total - transcurridos
+
+
 def calendario(d):
     """Todos los días desde el primer registro hasta hoy (para ver los días sin registro)."""
     ini = pd.to_datetime(d["fecha"]).min()
@@ -200,14 +209,10 @@ elif hoy <= FIN_2027:
 else:
     st.success("🎉 ¡2027 terminó! Mira todo lo que lograste.")
 
-# Días con registro contra el total de días de 2027
-TOTAL_DIAS = (FIN_2027 - INICIO_2027).days + 1   # 365 días
-fechas_2027 = pd.to_datetime(df["fecha"]).dt.date if not df.empty else []
-registrados = sum(1 for f in fechas_2027 if INICIO_2027 <= f <= FIN_2027)
-st.metric("📝 Días que sí registré en 2027", f"{registrados} de {TOTAL_DIAS}")
-st.progress(min(registrados / TOTAL_DIAS, 1.0), text=f"{registrados / TOTAL_DIAS:.0%} del año registrado")
-if hoy < INICIO_2027 and not df.empty:
-    st.caption("Los registros de antes del 1 de enero de 2027 son de prueba y no cuentan aquí.")
+# Días que sí registré, contra el total de 382 días
+total_dias, transcurridos, registrados, sin_registrar, por_vivir = conteo_dias(df, hoy)
+st.metric(f"📝 Días que sí registré (de {total_dias} días)", f"{registrados} de {total_dias}")
+st.progress(registrados / total_dias, text=f"{registrados / total_dias:.0%} de los {total_dias} días registrado")
 
 if st.session_state.aviso:
     st.success(st.session_state.aviso)
@@ -324,12 +329,7 @@ with tab_reg:
 # ------------------------------------------------------------ AVANCES
 with tab_av:
     # ---- Días registrados contra días sin registrar (de INICIO_CONTEO al 31 de dic de 2027)
-    total_dias = (FIN_2027 - INICIO_CONTEO).days + 1
-    transcurridos = min(max((hoy - INICIO_CONTEO).days + 1, 0), total_dias)
-    fechas = pd.to_datetime(df["fecha"]).dt.date if not df.empty else []
-    registrados = len({f for f in fechas if INICIO_CONTEO <= f <= min(hoy, FIN_2027)})
-    sin_registrar = max(transcurridos - registrados, 0)
-    por_vivir = total_dias - transcurridos
+    total_dias, transcurridos, registrados, sin_registrar, por_vivir = conteo_dias(df, hoy)
 
     st.subheader(f"📅 Mis registros ({total_dias} días en total)")
     r1, r2, r3 = st.columns(3)
