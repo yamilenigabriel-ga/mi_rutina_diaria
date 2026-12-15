@@ -211,7 +211,7 @@ else:
 
 # Días que sí registré, contra el total de 382 días
 total_dias, transcurridos, registrados, sin_registrar, por_vivir = conteo_dias(df, hoy)
-st.metric(f"📝 Días que sí registré (de {total_dias} días)", f"{registrados} de {total_dias}")
+st.metric(f"📝 Días que sí registré desde 14-Dic-2026 (de {total_dias} días)", f"{registrados} de {total_dias}")
 st.progress(registrados / total_dias, text=f"{registrados / total_dias:.0%} de los {total_dias} días registrado")
 
 if st.session_state.aviso:
